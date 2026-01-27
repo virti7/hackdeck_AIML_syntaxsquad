@@ -22,3 +22,6 @@ Thumbs.db
 # Editors
 .vscode/
 .idea/
+
+# Vite cache
+frontend/.vite/
