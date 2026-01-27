@@ -1,20 +1,35 @@
-import React from 'react';
-import Header from '../components/Header';
-import MapView from '../components/MapView';
-import StatCard from '../components/StatCard';
-import AIInsightCard from '../components/AIInsightCard';
-import { Shield, AlertTriangle, TrendingUp, MapPin, Clock, Users } from 'lucide-react';
+import React, { useState } from "react";
+import Header from "../components/Header";
+import MapView from "../components/MapView";
+import StatCard from "../components/StatCard";
+import AIInsightCard from "../components/AIInsightCard";
+import {
+  Shield,
+  AlertTriangle,
+  TrendingUp,
+  MapPin,
+  Clock,
+  Users,
+} from "lucide-react";
 
 export default function Home() {
+  const [mapMode, setMapMode] = useState<
+    "live" | "prediction" | "deployment" | "accident" | "women"
+  >("live");
+
   return (
     <div className="min-h-screen bg-gray-50">
       <Header />
-      
+
       <main className="pt-16">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
           <div className="mb-8">
-            <h1 className="text-3xl font-bold text-gray-900">Command Center Overview</h1>
-            <p className="text-gray-600 mt-2">Real-time operational awareness and AI-driven insights</p>
+            <h1 className="text-3xl font-bold text-gray-900">
+              Command Center Overview
+            </h1>
+            <p className="text-gray-600 mt-2">
+              Real-time operational awareness and AI-driven insights
+            </p>
           </div>
 
           {/* Stats Grid */}
@@ -58,78 +73,140 @@ export default function Home() {
             <div className="lg:col-span-2">
               <div className="bg-white rounded-lg shadow-sm p-6">
                 <div className="flex items-center justify-between mb-4">
-                  <h2 className="text-xl font-semibold text-gray-900">Live Crime Intelligence Map</h2>
+                  <h2 className="text-xl font-semibold text-gray-900">
+                    Crime & Safety Intelligence Map
+                  </h2>
+
+                  {/* MAP MODE BUTTONS */}
                   <div className="flex space-x-2">
-                    <button className="px-3 py-1 bg-blue-600 text-white rounded-md text-sm">Live</button>
-                    <button className="px-3 py-1 bg-gray-200 text-gray-700 rounded-md text-sm">Prediction</button>
-                    <button className="px-3 py-1 bg-gray-200 text-gray-700 rounded-md text-sm">Deployment</button>
+                    <button
+                      onClick={() => setMapMode("live")}
+                      className={`px-3 py-1 rounded-md text-sm ${
+                        mapMode === "live"
+                          ? "bg-blue-600 text-white"
+                          : "bg-gray-200 text-gray-700"
+                      }`}
+                    >
+                      Live
+                    </button>
+
+                    <button
+                      onClick={() => setMapMode("prediction")}
+                      className={`px-3 py-1 rounded-md text-sm ${
+                        mapMode === "prediction"
+                          ? "bg-blue-600 text-white"
+                          : "bg-gray-200 text-gray-700"
+                      }`}
+                    >
+                      Prediction
+                    </button>
+
+                    <button
+                      onClick={() => setMapMode("deployment")}
+                      className={`px-3 py-1 rounded-md text-sm ${
+                        mapMode === "deployment"
+                          ? "bg-blue-600 text-white"
+                          : "bg-gray-200 text-gray-700"
+                      }`}
+                    >
+                      Deployment
+                    </button>
+
+                    <button
+                      onClick={() => setMapMode("women")}
+                      className={`px-3 py-1 rounded-md text-sm ${
+                        mapMode === "women"
+                          ? "bg-pink-600 text-white"
+                          : "bg-pink-100 text-pink-700"
+                      }`}
+                    >
+                      Women Safety
+                    </button>
                   </div>
                 </div>
-                <MapView mode="live" height="h-96" />
+
+                {/* MAP */}
+                <MapView mode={mapMode} height="h-96" />
               </div>
             </div>
 
             {/* AI Insights */}
             <div className="space-y-6">
               <div>
-                <h2 className="text-xl font-semibold text-gray-900 mb-4">AI Insights</h2>
+                <h2 className="text-xl font-semibold text-gray-900 mb-4">
+                  AI Insights
+                </h2>
                 <div className="space-y-4">
                   <AIInsightCard
                     title="Downtown Crime Surge"
-                    insight="High probability of theft incidents in downtown area between 6-9 PM today"
+                    insight="High probability of theft incidents in downtown area between 6–9 PM today"
                     confidence={87}
                     factors={[
                       "3x increase in theft reports last week",
                       "Friday evening peak activity",
-                      "Reduced patrol presence detected"
+                      "Reduced patrol presence detected",
                     ]}
                     action="Deploy 2 additional patrol units to downtown sector"
                   />
-                  
+
                   <AIInsightCard
-                    title="Traffic Accident Risk"
-                    insight="Elevated accident risk at Highway Junction 12 during morning rush"
-                    confidence={73}
+                    title="Women Safety Alert"
+                    insight="High night-time vulnerability detected near transit hubs"
+                    confidence={81}
                     factors={[
-                      "Weather conditions: light rain",
-                      "Historical accident pattern match",
-                      "Heavy traffic volume predicted"
+                      "Repeated FIRs involving women after 9 PM",
+                      "Low patrol density",
+                      "Poor street lighting",
                     ]}
-                    action="Position traffic control unit at junction by 7 AM"
+                    action="Deploy Nirbhaya van between 8 PM – 2 AM"
                   />
                 </div>
               </div>
 
               {/* Quick Actions */}
               <div className="bg-white rounded-lg shadow-sm p-6">
-                <h3 className="text-lg font-semibold text-gray-900 mb-4">Quick Actions</h3>
+                <h3 className="text-lg font-semibold text-gray-900 mb-4">
+                  Quick Actions
+                </h3>
                 <div className="space-y-3">
                   <button className="w-full text-left p-3 bg-red-50 border border-red-200 rounded-lg hover:bg-red-100 transition-colors">
                     <div className="flex items-center space-x-3">
                       <AlertTriangle className="h-5 w-5 text-red-600" />
                       <div>
-                        <p className="font-medium text-red-900">View Critical Alerts</p>
-                        <p className="text-sm text-red-600">2 require immediate attention</p>
+                        <p className="font-medium text-red-900">
+                          View Critical Alerts
+                        </p>
+                        <p className="text-sm text-red-600">
+                          2 require immediate attention
+                        </p>
                       </div>
                     </div>
                   </button>
-                  
+
                   <button className="w-full text-left p-3 bg-blue-50 border border-blue-200 rounded-lg hover:bg-blue-100 transition-colors">
                     <div className="flex items-center space-x-3">
                       <Users className="h-5 w-5 text-blue-600" />
                       <div>
-                        <p className="font-medium text-blue-900">Deploy Patrols</p>
-                        <p className="text-sm text-blue-600">8 zones need coverage</p>
+                        <p className="font-medium text-blue-900">
+                          Deploy Patrols
+                        </p>
+                        <p className="text-sm text-blue-600">
+                          8 zones need coverage
+                        </p>
                       </div>
                     </div>
                   </button>
-                  
+
                   <button className="w-full text-left p-3 bg-purple-50 border border-purple-200 rounded-lg hover:bg-purple-100 transition-colors">
                     <div className="flex items-center space-x-3">
                       <Clock className="h-5 w-5 text-purple-600" />
                       <div>
-                        <p className="font-medium text-purple-900">View Predictions</p>
-                        <p className="text-sm text-purple-600">Next 24h forecast ready</p>
+                        <p className="font-medium text-purple-900">
+                          View Predictions
+                        </p>
+                        <p className="text-sm text-purple-600">
+                          Next 24h forecast ready
+                        </p>
                       </div>
                     </div>
                   </button>
