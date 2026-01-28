@@ -1,4 +1,6 @@
-# Node dependencies
+# =========================
+# Node / Frontend
+# =========================
 node_modules/
 frontend/node_modules/
 backend/node_modules/
@@ -7,21 +9,47 @@ backend/node_modules/
 frontend/dist/
 backend/dist/
 
-# Env files
+# Vite cache
+frontend/.vite/
+
+# =========================
+# Environment variables
+# =========================
 .env
 .env.local
 
+# =========================
 # Logs
+# =========================
 npm-debug.log*
 yarn-error.log*
+*.log
 
-# OS
+# =========================
+# Python
+# =========================
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+venv/
+
+# Debug / verification scripts
+debug_*.py
+probe_*.py
+verify_*.py
+openapi.json
+
+# =========================
+# OS / Editor
+# =========================
 .DS_Store
 Thumbs.db
-
-# Editors
 .vscode/
 .idea/
 
-# Vite cache
-frontend/.vite/
+# =========================
+# Internal docs (optional)
+# =========================
+FIXES_APPLIED.md
+VERIFICATION_CHECKLIST.md
