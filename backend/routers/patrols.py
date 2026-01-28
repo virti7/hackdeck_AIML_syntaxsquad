@@ -91,7 +91,10 @@ def get_patrol_map(city: str = None):
                 ]
                 zoom = 12
 
-    m = folium.Map(location=start_coords, zoom_start=zoom, tiles="cartodb positron")
+    m = folium.Map(location=start_coords, zoom_start=zoom, tiles="cartodb positron", zoom_control=False)
+    
+    from utils import add_zoom_control
+    add_zoom_control(m)
 
     if df_patrol is not None and not df_patrol.empty:
         # Group similar to deploy endpoint

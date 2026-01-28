@@ -77,7 +77,10 @@ def women_safety_risk_map_html():
     df = get_women_crime_data()
 
     # Center of India roughly
-    m = folium.Map(location=[20.5937, 78.9629], zoom_start=5, tiles="cartodb positron")
+    m = folium.Map(location=[20.5937, 78.9629], zoom_start=5, tiles="cartodb positron", zoom_control=False)
+    
+    from utils import add_zoom_control
+    add_zoom_control(m)
 
     grouped = (
         df.groupby(['state/ut', 'district'])

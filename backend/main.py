@@ -5,12 +5,13 @@ import folium
 import pandas as pd
 import io
 import random
+from functools import lru_cache
 from datetime import datetime, timedelta
 from typing import List, Dict
 
 # Import routers & utils
 from utils import get_crime_data
-from routers import prediction, patrols, women_safety, accidents, analytics
+from routers import prediction, patrols, women_safety, accidents, analytics, fir, ai
 
 app = FastAPI(title="SafeCity Backend")
 
@@ -20,6 +21,8 @@ app.include_router(patrols.router)
 app.include_router(women_safety.router)
 app.include_router(accidents.router, tags=["Accidents"])
 app.include_router(analytics.router)
+app.include_router(fir.router)
+app.include_router(ai.router)
 
 
 # Enable CORS
@@ -116,8 +119,9 @@ def get_hotspots(city: str = None):
 
 
 # ================= CRIME MAP (HTML – existing) =================
-@app.get("/api/crime-map", response_class=HTMLResponse)
-def get_crime_map(city: str = None, type: str = None):
+# ================= CRIME MAP (HTML – existing) =================
+@lru_cache(maxsize=32)
+def _generate_map_html_cached(city: str = None, type: str = None):
     df = get_crime_data()
     start_coords = [20.5937, 78.9629]
     zoom = 5
@@ -132,14 +136,24 @@ def get_crime_map(city: str = None, type: str = None):
         if type and type != "all":
             df = df[df['crime_type'].str.lower() == type.lower()]
 
-    m = folium.Map(location=start_coords, zoom_start=zoom, tiles="cartodb positron")
+    # Optimization: prefer_canvas=True for faster rendering of many markers
+    m = folium.Map(location=start_coords, zoom_start=zoom, tiles="cartodb positron", prefer_canvas=True, zoom_control=False)
+    
+    from utils import add_zoom_control
+    add_zoom_control(m)
 
+    MAX_POINTS = 3000
     if df is not None and not df.empty:
-        for _, row in df.iterrows():
-            if pd.isna(row['latitude']) or pd.isna(row['longitude']):
+        # Optimization: Sample data if too large to prevent browser lag
+        if len(df) > MAX_POINTS:
+            df = df.sample(MAX_POINTS, random_state=42)
+
+        # Optimization: itertuples is faster than iterrows
+        for row in df.itertuples():
+            if pd.isna(row.latitude) or pd.isna(row.longitude):
                 continue
 
-            sev = float(row['severity_score'])
+            sev = float(row.severity_score)
             color = "#3388ff"
             if sev >= 8:
                 color = "#d90429"
@@ -147,17 +161,21 @@ def get_crime_map(city: str = None, type: str = None):
                 color = "#fb8500"
 
             folium.CircleMarker(
-                location=[row['latitude'], row['longitude']],
+                location=[row.latitude, row.longitude],
                 radius=3 + sev * 1.5,
                 color=color,
                 fill=True,
                 fill_opacity=0.7,
-                popup=f"{row['area']}<br>{row['crime_type']} ({row['number_of_cases']})"
+                popup=f"{row.area}<br>{row.crime_type} ({row.number_of_cases})"
             ).add_to(m)
 
     buf = io.BytesIO()
     m.save(buf, close_file=False)
     return buf.getvalue().decode()
+
+@app.get("/api/crime-map", response_class=HTMLResponse)
+def get_crime_map(city: str = None, type: str = None):
+    return _generate_map_html_cached(city, type)
 
 
 # =========================================================

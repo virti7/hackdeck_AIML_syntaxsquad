@@ -110,7 +110,10 @@ def get_prediction_map(city: str = None, hours: int = 24):
                 start_coords = [valid['latitude'].mean(), valid['longitude'].mean()]
                 zoom_start = 12
 
-    m = folium.Map(location=start_coords, zoom_start=zoom_start, tiles="cartodb positron")
+    m = folium.Map(location=start_coords, zoom_start=zoom_start, tiles="cartodb positron", zoom_control=False)
+    
+    from utils import add_zoom_control
+    add_zoom_control(m)
 
     if df is not None:
         # Aggregate to find hotspots -> then predict on them

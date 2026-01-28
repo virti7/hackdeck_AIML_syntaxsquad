@@ -42,7 +42,10 @@ def get_accident_map_html(city: str = None, risk: str = None):
         start_coords = [20.5937, 78.9629] # India center
         zoom = 5
 
-    m = folium.Map(location=start_coords, zoom_start=zoom, tiles="cartodb positron")
+    m = folium.Map(location=start_coords, zoom_start=zoom, tiles="cartodb positron", zoom_control=False)
+    
+    from utils import add_zoom_control
+    add_zoom_control(m)
 
     # Plot points (limit to avoid performance issues if too many)
     plot_df = df.sample(min(2000, len(df)), random_state=42) if len(df) > 2000 else df
