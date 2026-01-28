@@ -2,7 +2,7 @@ import React from 'react';
 import { AlertTriangle, Clock, MapPin } from 'lucide-react';
 
 interface AlertItemProps {
-  severity: 'critical' | 'high' | 'medium' | 'low';
+  severity: 'critical' | 'high' | 'medium' | 'low' | 'CRITICAL' | 'HIGH' | 'MEDIUM' | 'LOW';
   title: string;
   description: string;
   location: string;
@@ -16,8 +16,11 @@ const AlertItem: React.FC<AlertItemProps> = ({
   location,
   time
 }) => {
+  // Normalize severity to lowercase for comparison
+  const normalizedSeverity = (severity as string).toLowerCase() as 'critical' | 'high' | 'medium' | 'low';
+
   const getSeverityConfig = () => {
-    switch (severity) {
+    switch (normalizedSeverity) {
       case 'critical':
         return {
           color: 'border-red-500 bg-red-50',
@@ -56,7 +59,7 @@ const AlertItem: React.FC<AlertItemProps> = ({
             <div className="flex items-center space-x-2">
               <h3 className="text-sm font-semibold text-gray-900">{title}</h3>
               <span className={`px-2 py-1 rounded-full text-xs font-medium ${config.badgeColor}`}>
-                {severity.toUpperCase()}
+                {normalizedSeverity.toUpperCase()}
               </span>
             </div>
             <p className="text-sm text-gray-600 mt-1">{description}</p>

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import Header from "../components/Header";
 import MapView from "../components/MapView";
 import StatCard from "../components/StatCard";
@@ -10,12 +10,49 @@ import {
   MapPin,
   Clock,
   Users,
+  AlertCircle
 } from "lucide-react";
+
+interface DashboardStats {
+  riskIndex: string;
+  activeHotspots: number;
+  highRiskZones: number;
+  activeAlerts: number;
+}
 
 export default function Home() {
   const [mapMode, setMapMode] = useState<
     "live" | "prediction" | "deployment" | "accident" | "women"
   >("live");
+
+  const [stats, setStats] = useState<DashboardStats>({
+    riskIndex: "0.0/10",
+    activeHotspots: 0,
+    highRiskZones: 0,
+    activeAlerts: 0
+  });
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    fetchDashboardStats();
+  }, []);
+
+  const fetchDashboardStats = async () => {
+    try {
+      setLoading(true);
+      const response = await fetch("http://localhost:8000/api/overview/stats");
+      if (!response.ok) throw new Error("Failed to fetch dashboard stats");
+      const data = await response.json();
+      setStats(data);
+      setError(null);
+    } catch (err: any) {
+      console.error(err);
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -23,20 +60,35 @@ export default function Home() {
 
       <main className="pt-16">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-          <div className="mb-8">
-            <h1 className="text-3xl font-bold text-gray-900">
-              Command Center Overview
-            </h1>
-            <p className="text-gray-600 mt-2">
-              Real-time operational awareness and AI-driven insights
-            </p>
+          <div className="mb-8 flex justify-between items-center">
+            <div>
+              <h1 className="text-3xl font-bold text-gray-900">
+                Command Center Overview
+              </h1>
+              <p className="text-gray-600 mt-2">
+                Real-time operational awareness and AI-driven insights
+              </p>
+            </div>
+            <button
+              onClick={fetchDashboardStats}
+              className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors text-sm font-medium"
+            >
+              Refresh Stats
+            </button>
           </div>
+
+          {error && (
+            <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg flex items-center text-red-700">
+              <AlertCircle className="h-5 w-5 mr-3" />
+              <span>{error}. Is the backend running?</span>
+            </div>
+          )}
 
           {/* Stats Grid */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
             <StatCard
               title="City-wide Risk Index"
-              value="7.2/10"
+              value={loading ? "..." : stats.riskIndex}
               icon={Shield}
               trend="up"
               trendValue="0.3 from yesterday"
@@ -44,7 +96,7 @@ export default function Home() {
             />
             <StatCard
               title="Active Hotspots"
-              value="23"
+              value={loading ? "..." : stats.activeHotspots.toString()}
               icon={MapPin}
               trend="down"
               trendValue="2 fewer than yesterday"
@@ -52,7 +104,7 @@ export default function Home() {
             />
             <StatCard
               title="High-Risk Zones (24h)"
-              value="8"
+              value={loading ? "..." : stats.highRiskZones.toString()}
               icon={TrendingUp}
               trend="up"
               trendValue="3 new predictions"
@@ -60,7 +112,7 @@ export default function Home() {
             />
             <StatCard
               title="Active Alerts"
-              value="5"
+              value={loading ? "..." : stats.activeAlerts.toString()}
               icon={AlertTriangle}
               trend="stable"
               trendValue="No change"
@@ -81,44 +133,40 @@ export default function Home() {
                   <div className="flex space-x-2">
                     <button
                       onClick={() => setMapMode("live")}
-                      className={`px-3 py-1 rounded-md text-sm ${
-                        mapMode === "live"
+                      className={`px-3 py-1 rounded-md text-sm ${mapMode === "live"
                           ? "bg-blue-600 text-white"
                           : "bg-gray-200 text-gray-700"
-                      }`}
+                        }`}
                     >
                       Live
                     </button>
 
                     <button
                       onClick={() => setMapMode("prediction")}
-                      className={`px-3 py-1 rounded-md text-sm ${
-                        mapMode === "prediction"
+                      className={`px-3 py-1 rounded-md text-sm ${mapMode === "prediction"
                           ? "bg-blue-600 text-white"
                           : "bg-gray-200 text-gray-700"
-                      }`}
+                        }`}
                     >
                       Prediction
                     </button>
 
                     <button
                       onClick={() => setMapMode("deployment")}
-                      className={`px-3 py-1 rounded-md text-sm ${
-                        mapMode === "deployment"
+                      className={`px-3 py-1 rounded-md text-sm ${mapMode === "deployment"
                           ? "bg-blue-600 text-white"
                           : "bg-gray-200 text-gray-700"
-                      }`}
+                        }`}
                     >
                       Deployment
                     </button>
 
                     <button
                       onClick={() => setMapMode("women")}
-                      className={`px-3 py-1 rounded-md text-sm ${
-                        mapMode === "women"
+                      className={`px-3 py-1 rounded-md text-sm ${mapMode === "women"
                           ? "bg-pink-600 text-white"
                           : "bg-pink-100 text-pink-700"
-                      }`}
+                        }`}
                     >
                       Women Safety
                     </button>
@@ -126,7 +174,7 @@ export default function Home() {
                 </div>
 
                 {/* MAP */}
-                <MapView mode={mapMode} height="h-96" />
+                <MapView mode={mapMode} height="h-[500px]" />
               </div>
             </div>
 
@@ -177,7 +225,7 @@ export default function Home() {
                           View Critical Alerts
                         </p>
                         <p className="text-sm text-red-600">
-                          2 require immediate attention
+                          {stats.activeAlerts} require immediate attention
                         </p>
                       </div>
                     </div>
@@ -191,7 +239,7 @@ export default function Home() {
                           Deploy Patrols
                         </p>
                         <p className="text-sm text-blue-600">
-                          8 zones need coverage
+                          {stats.highRiskZones} zones need coverage
                         </p>
                       </div>
                     </div>

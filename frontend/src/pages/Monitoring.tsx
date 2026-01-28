@@ -1,263 +1,183 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import Header from '../components/Header';
 import MapView from '../components/MapView';
-import { School, Hospital, MapPin, AlertTriangle, Clock, Shield } from 'lucide-react';
+import { AlertTriangle, Shield, Radio, MapPin } from 'lucide-react';
 
 export default function Monitoring() {
-  const sensitiveAreas = [
-    {
-      id: 1,
-      name: 'Central Elementary School',
-      type: 'School',
-      riskLevel: 'Low',
-      lastIncident: '12 days ago',
-      activeHours: '7:00 AM - 4:00 PM',
-      icon: School,
-      status: 'Secure'
-    },
-    {
-      id: 2,
-      name: 'City General Hospital',
-      type: 'Hospital',
-      riskLevel: 'Medium',
-      lastIncident: '3 days ago',
-      activeHours: '24/7',
-      icon: Hospital,
-      status: 'Monitored'
-    },
-    {
-      id: 3,
-      name: 'Metro Transit Hub',
-      type: 'Transit',
-      riskLevel: 'High',
-      lastIncident: '1 day ago',
-      activeHours: '5:00 AM - 12:00 AM',
-      icon: MapPin,
-      status: 'Alert'
-    }
-  ];
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-  const accidentProneAreas = [
-    {
-      id: 1,
-      location: 'Highway 12 & Main Street',
-      accidentCount: 23,
-      severity: 'High',
-      commonCause: 'Poor visibility during rain',
-      timePattern: 'Morning rush hour (7-9 AM)',
-      recommendation: 'Install additional lighting and warning signs'
-    },
-    {
-      id: 2,
-      location: 'University Ave & 5th Street',
-      accidentCount: 18,
-      severity: 'Medium',
-      commonCause: 'Pedestrian crossing violations',
-      timePattern: 'Evening hours (5-7 PM)',
-      recommendation: 'Deploy crossing guard during peak hours'
-    },
-    {
-      id: 3,
-      location: 'Industrial Blvd Curve',
-      accidentCount: 15,
-      severity: 'Medium',
-      commonCause: 'Speeding in construction zone',
-      timePattern: 'Late night (10 PM - 2 AM)',
-      recommendation: 'Increase speed enforcement patrols'
-    }
-  ];
+  // Law Enforcement Data
+  const [patrolRecommendations, setPatrolRecommendations] = useState<any[]>([]);
+  const [activeCitiesList, setActiveCitiesList] = useState<string[]>([]);
 
-  const overlapZones = [
-    {
-      id: 1,
-      area: 'Downtown Transit District',
-      crimeRisk: 'High',
-      accidentRisk: 'Medium',
-      description: 'High foot traffic area with both crime and traffic safety concerns',
-      priority: 'Critical'
-    },
-    {
-      id: 2,
-      area: 'University Campus Perimeter',
-      crimeRisk: 'Medium',
-      accidentRisk: 'High',
-      description: 'Student safety zone with pedestrian accident risks',
-      priority: 'High'
-    }
-  ];
+  // Fetch Data
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        setLoading(true);
 
-  const getRiskColor = (risk: string) => {
-    switch (risk) {
-      case 'High': return 'text-red-600 bg-red-50';
-      case 'Medium': return 'text-yellow-600 bg-yellow-50';
-      case 'Low': return 'text-green-600 bg-green-50';
-      default: return 'text-gray-600 bg-gray-50';
-    }
-  };
+        // 1. Fetch Active Cities
+        const citiesRes = await fetch('http://localhost:8000/analytics/active-cities');
+        if (citiesRes.ok) setActiveCitiesList(await citiesRes.json());
 
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case 'Alert': return 'text-red-600 bg-red-50';
-      case 'Monitored': return 'text-yellow-600 bg-yellow-50';
-      case 'Secure': return 'text-green-600 bg-green-50';
-      default: return 'text-gray-600 bg-gray-50';
-    }
-  };
+        // 2. Fetch Patrol Recommendations (Derived Use Case)
+        const recsRes = await fetch('http://localhost:8000/analytics/patrol-recommendations');
+        if (recsRes.ok) setPatrolRecommendations(await recsRes.json());
+
+        setLoading(false);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'An error occurred');
+        setLoading(false);
+      }
+    };
+
+    fetchData();
+  }, []);
 
   return (
     <div className="min-h-screen bg-gray-50">
       <Header />
-      
+
       <main className="pt-16">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-          <div className="mb-8">
-            <h1 className="text-3xl font-bold text-gray-900">Safety Monitoring Dashboard</h1>
-            <p className="text-gray-600 mt-2">Continuous oversight of sensitive areas and accident-prone zones</p>
+
+          {/* Dashboard Header */}
+          <div className="mb-8 flex flex-col md:flex-row md:justify-between md:items-center bg-white p-6 rounded-lg shadow-sm border-l-4 border-blue-600">
+            <div>
+              <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
+                <Shield className="h-8 w-8 text-blue-600" />
+                Law Enforcement Command Center
+              </h1>
+              <p className="text-gray-600 mt-1">Real-time Accident Monitoring & Patrol Allocation</p>
+            </div>
+            <div className="mt-4 md:mt-0 flex gap-4 text-sm">
+              <div className="bg-red-50 text-red-700 px-4 py-2 rounded-lg font-medium flex items-center gap-2">
+                <span className="relative flex h-3 w-3">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
+                  <span className="relative inline-flex rounded-full h-3 w-3 bg-red-500"></span>
+                </span>
+                Live Data Feed
+              </div>
+            </div>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-            {/* Monitoring Map */}
-            <div className="lg:col-span-2">
-              <div className="bg-white rounded-lg shadow-sm p-6 mb-8">
-                <h2 className="text-xl font-semibold text-gray-900 mb-4">Safety Monitoring Map</h2>
-                <MapView mode="accident" height="h-96" />
-              </div>
+          <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
 
-              {/* Accident-Prone Areas */}
-              <div className="bg-white rounded-lg shadow-sm p-6">
-                <h2 className="text-xl font-semibold text-gray-900 mb-6">Accident-Prone Junctions</h2>
-                <div className="space-y-4">
-                  {accidentProneAreas.map((area) => (
-                    <div key={area.id} className="border border-gray-200 rounded-lg p-4">
-                      <div className="flex items-start justify-between mb-3">
-                        <div>
-                          <h3 className="font-semibold text-gray-900">{area.location}</h3>
-                          <div className="flex items-center space-x-3 mt-1">
-                            <span className={`px-2 py-1 rounded-full text-xs font-medium ${getRiskColor(area.severity)}`}>
-                              {area.severity} Risk
-                            </span>
-                            <span className="text-sm text-gray-600">{area.accidentCount} accidents</span>
-                          </div>
-                        </div>
-                        <AlertTriangle className="h-5 w-5 text-orange-500" />
-                      </div>
-                      
-                      <div className="space-y-2 text-sm">
-                        <div>
-                          <span className="font-medium text-gray-700">Common Cause: </span>
-                          <span className="text-gray-600">{area.commonCause}</span>
-                        </div>
-                        <div>
-                          <span className="font-medium text-gray-700">Time Pattern: </span>
-                          <span className="text-gray-600">{area.timePattern}</span>
-                        </div>
-                        <div className="bg-blue-50 rounded-lg p-3 mt-3">
-                          <p className="text-xs font-medium text-blue-900 mb-1">Recommendation:</p>
-                          <p className="text-xs text-blue-700">{area.recommendation}</p>
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            {/* Sensitive Areas Sidebar */}
+            {/* Left Sidebar: Active Cities */}
             <div className="lg:col-span-1">
-              <div className="bg-white rounded-lg shadow-sm p-6 mb-6">
-                <h2 className="text-xl font-semibold text-gray-900 mb-6">Sensitive Areas</h2>
-                <div className="space-y-4">
-                  {sensitiveAreas.map((area) => {
-                    const Icon = area.icon;
-                    return (
-                      <div key={area.id} className="border border-gray-200 rounded-lg p-4">
-                        <div className="flex items-start space-x-3">
-                          <div className="p-2 bg-blue-50 rounded-lg">
-                            <Icon className="h-5 w-5 text-blue-600" />
-                          </div>
-                          <div className="flex-1">
-                            <h3 className="font-semibold text-gray-900">{area.name}</h3>
-                            <p className="text-sm text-gray-600">{area.type}</p>
-                            
-                            <div className="flex items-center space-x-2 mt-2">
-                              <span className={`px-2 py-1 rounded-full text-xs font-medium ${getRiskColor(area.riskLevel)}`}>
-                                {area.riskLevel} Risk
-                              </span>
-                              <span className={`px-2 py-1 rounded-full text-xs font-medium ${getStatusColor(area.status)}`}>
-                                {area.status}
-                              </span>
-                            </div>
-                            
-                            <div className="mt-3 space-y-1 text-xs text-gray-600">
-                              <div className="flex items-center space-x-1">
-                                <Clock className="h-3 w-3" />
-                                <span>{area.activeHours}</span>
-                              </div>
-                              <div>
-                                <span>Last incident: {area.lastIncident}</span>
-                              </div>
-                            </div>
-                          </div>
-                        </div>
+              <div className="bg-white rounded-lg shadow-sm p-5 h-96 overflow-hidden flex flex-col">
+                <h2 className="text-lg font-semibold text-gray-900 mb-3 flex items-center gap-2">
+                  <MapPin className="h-5 w-5 text-gray-500" />
+                  Monitored Cities
+                </h2>
+                <p className="text-xs text-gray-500 mb-4">Cities successfully reporting real-time accident data.</p>
+
+                <div className="overflow-y-auto flex-1 pr-2 space-y-2">
+                  {activeCitiesList.length === 0 ? (
+                    <p className="text-sm text-gray-400 italic">No cities online</p>
+                  ) : (
+                    activeCitiesList.map((city, idx) => (
+                      <div key={idx} className="flex items-center justify-between p-2 hover:bg-gray-50 rounded border border-gray-100">
+                        <span className="text-sm font-medium text-gray-700">{city}</span>
+                        <span className="h-2 w-2 rounded-full bg-green-500"></span>
                       </div>
-                    );
-                  })}
+                    ))
+                  )}
                 </div>
               </div>
 
-              {/* Overlap Zones */}
+              {/* Stats Summary */}
+              <div className="bg-blue-600 text-white rounded-lg shadow-sm p-5 mt-6">
+                <h3 className="font-semibold text-blue-100 uppercase text-xs tracking-wider mb-1">Total Active Zones</h3>
+                <div className="text-3xl font-bold">{patrolRecommendations.length}</div>
+                <div className="text-sm text-blue-200 mt-2">Requiring Police Attention</div>
+              </div>
+            </div>
+
+            {/* Main Content: Map & Recommendations */}
+            <div className="lg:col-span-3 space-y-8">
+
+              {/* Map */}
+              <div className="bg-white rounded-lg shadow-sm p-1">
+                <MapView
+                  mode="combined"
+                  height="h-80"
+                  layers={['accidents', 'safe']}
+                />
+              </div>
+
+              {/* Priority Patrol Deployments (Use Case) */}
               <div className="bg-white rounded-lg shadow-sm p-6">
-                <h3 className="text-lg font-semibold text-gray-900 mb-4">Crime + Accident Overlap Zones</h3>
+                <div className="flex items-center justify-between mb-6">
+                  <h2 className="text-xl font-bold text-gray-900 flex items-center gap-2">
+                    <Radio className="h-6 w-6 text-indigo-600" />
+                    Priority Patrol Allocations
+                  </h2>
+                  <span className="text-sm text-gray-500 bg-gray-100 px-3 py-1 rounded-full">
+                    AI-Derived Recommendations
+                  </span>
+                </div>
+
                 <div className="space-y-4">
-                  {overlapZones.map((zone) => (
-                    <div key={zone.id} className="border border-gray-200 rounded-lg p-4">
-                      <div className="flex items-start justify-between mb-2">
-                        <h4 className="font-medium text-gray-900">{zone.area}</h4>
-                        <span className={`px-2 py-1 rounded-full text-xs font-medium ${
-                          zone.priority === 'Critical' ? 'bg-red-100 text-red-800' : 'bg-orange-100 text-orange-800'
-                        }`}>
-                          {zone.priority}
-                        </span>
-                      </div>
-                      
-                      <div className="space-y-2">
-                        <div className="flex items-center space-x-2">
-                          <span className={`px-2 py-1 rounded-full text-xs ${getRiskColor(zone.crimeRisk)}`}>
-                            Crime: {zone.crimeRisk}
-                          </span>
-                          <span className={`px-2 py-1 rounded-full text-xs ${getRiskColor(zone.accidentRisk)}`}>
-                            Accident: {zone.accidentRisk}
-                          </span>
+                  {loading && (
+                    <div className="text-center py-12">
+                      <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto"></div>
+                      <p className="mt-3 text-gray-500">Analyzing patrol routes...</p>
+                    </div>
+                  )}
+
+                  {!loading && patrolRecommendations.length === 0 && (
+                    <div className="text-center py-12 bg-gray-50 rounded-lg border border-dashed border-gray-300">
+                      <p className="text-gray-500">No active incidents requiring deployment.</p>
+                    </div>
+                  )}
+
+                  {!loading && patrolRecommendations.map((rec) => (
+                    <div key={rec.id} className={`border-l-4 rounded-r-lg p-5 shadow-sm transition-all hover:shadow-md ${rec.priority === 'URGENT' ? 'border-red-500 bg-red-50/30' : 'border-orange-500 bg-white'}`}>
+                      <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
+
+                        {/* Incident Info */}
+                        <div className="flex-1">
+                          <div className="flex items-center gap-2 mb-1">
+                            {rec.priority === 'URGENT' && (
+                              <span className="bg-red-100 text-red-700 text-xs font-bold px-2 py-0.5 rounded animate-pulse">
+                                URGENT
+                              </span>
+                            )}
+                            <span className="text-xs font-mono text-gray-500 uppercase tracking-wide">
+                              {rec.type}
+                            </span>
+                          </div>
+                          <h3 className="text-lg font-bold text-gray-900">{rec.location}</h3>
+                          <div className="mt-2 flex flex-wrap gap-4 text-sm text-gray-600">
+                            <div>
+                              <span className="font-semibold">Unit Required:</span> {rec.unit_required}
+                            </div>
+                            <div>
+                              <span className="font-semibold">Risk Score:</span> {rec.risk_score}/10
+                            </div>
+                          </div>
                         </div>
-                        
-                        <p className="text-xs text-gray-600 bg-gray-50 rounded p-2">
-                          {zone.description}
-                        </p>
+
+                        {/* Action Box */}
+                        <div className="bg-white border border-gray-200 p-3 rounded-lg min-w-[250px] shadow-sm">
+                          <p className="text-xs text-gray-500 uppercase font-semibold mb-1">Recommended Action</p>
+                          <p className={`font-bold ${rec.priority === 'URGENT' ? 'text-red-700' : 'text-orange-700'}`}>
+                            {rec.recommended_action}
+                          </p>
+                          <button className="mt-3 w-full bg-gray-900 text-white text-xs py-2 rounded hover:bg-gray-800 transition-colors">
+                            DISPATCH UNIT
+                          </button>
+                        </div>
+
                       </div>
                     </div>
                   ))}
                 </div>
               </div>
-
-              {/* Time-based Risk Indicator */}
-              <div className="bg-white rounded-lg shadow-sm p-6 mt-6">
-                <h3 className="text-lg font-semibold text-gray-900 mb-4">Current Risk Status</h3>
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm text-gray-600">Overall Safety Index</span>
-                    <span className="text-sm font-medium text-yellow-600">Moderate</span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm text-gray-600">Active Monitoring</span>
-                    <span className="text-sm font-medium text-green-600">All Systems</span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm text-gray-600">Emergency Response</span>
-                    <span className="text-sm font-medium text-blue-600">Ready</span>
-                  </div>
-                </div>
-              </div>
             </div>
+
           </div>
         </div>
       </main>

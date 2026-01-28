@@ -1,247 +1,316 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Header from '../components/Header';
-import AlertItem from '../components/AlertItem';
-import { AlertTriangle, Filter, Bell, Clock } from 'lucide-react';
+import { AlertCircle, AlertTriangle, CheckCircle, Clock, MapPin, TrendingUp } from 'lucide-react';
+
+interface Alert {
+  id: string;
+  severity: 'critical' | 'high' | 'medium' | 'low';
+  title: string;
+  description: string;
+  location: string;
+  timestamp: string;
+  status: 'active' | 'resolved';
+  type: string;
+}
 
 export default function Alerts() {
-  const [selectedSeverity, setSelectedSeverity] = useState('all');
+  const [alerts, setAlerts] = useState<Alert[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [filterSeverity, setFilterSeverity] = useState<'all' | 'critical' | 'high' | 'medium' | 'low'>('all');
+  const [filterStatus, setFilterStatus] = useState<'all' | 'active' | 'resolved'>('all');
 
-  const alerts = [
+  useEffect(() => {
+    fetchAlerts();
+  }, []);
+
+  const fetchAlerts = async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      
+      // Fetch alerts from backend
+      const response = await fetch('http://localhost:8000/api/alerts');
+      if (!response.ok) {
+        // If backend doesn't have alerts endpoint, use mock data
+        setAlerts(getMockAlerts());
+      } else {
+        const data = await response.json();
+        setAlerts(Array.isArray(data) ? data : data.alerts || []);
+      }
+    } catch (err) {
+      console.error('Error fetching alerts:', err);
+      // Use mock data on error
+      setAlerts(getMockAlerts());
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const getMockAlerts = (): Alert[] => [
     {
-      id: 1,
-      severity: 'critical' as const,
-      title: 'Multiple Armed Robberies Detected',
-      description: 'Pattern of 3 armed robberies within 2-hour window in downtown area. Suspect vehicle identified.',
-      location: 'Downtown Commercial District',
-      time: '15 minutes ago'
+      id: 'ALT-001',
+      severity: 'critical',
+      title: 'High Crime Activity Detected',
+      description: 'Unusual spike in crime activity detected in downtown area',
+      location: 'Downtown District',
+      timestamp: new Date(Date.now() - 5 * 60000).toISOString(),
+      status: 'active',
+      type: 'Crime'
     },
     {
-      id: 2,
-      severity: 'critical' as const,
-      title: 'Traffic Accident Surge Alert',
-      description: 'Unusual spike in traffic accidents on Highway 12. Weather conditions deteriorating.',
-      location: 'Highway 12, Mile Marker 15-20',
-      time: '23 minutes ago'
+      id: 'ALT-002',
+      severity: 'high',
+      title: 'Traffic Accident Alert',
+      description: 'Multiple vehicle collision on highway',
+      location: 'Highway Route 5',
+      timestamp: new Date(Date.now() - 15 * 60000).toISOString(),
+      status: 'active',
+      type: 'Accident'
     },
     {
-      id: 3,
-      severity: 'high' as const,
-      title: 'Crime Hotspot Activation',
-      description: 'Riverside Park area showing elevated crime activity. 5 incidents reported in last 3 hours.',
-      location: 'Riverside Park & Vicinity',
-      time: '1 hour ago'
+      id: 'ALT-003',
+      severity: 'medium',
+      title: 'Women Safety Alert',
+      description: 'Alert issued for potential women safety incident',
+      location: 'Market Square',
+      timestamp: new Date(Date.now() - 30 * 60000).toISOString(),
+      status: 'active',
+      type: 'Safety'
     },
     {
-      id: 4,
-      severity: 'high' as const,
-      title: 'Patrol Gap Detected',
-      description: 'University District has been without patrol coverage for 45 minutes during high-risk period.',
-      location: 'University District',
-      time: '1 hour ago'
+      id: 'ALT-004',
+      severity: 'high',
+      title: 'Patrol Unit Needed',
+      description: 'Increased patrol recommended in this zone',
+      location: 'Residential Zone A',
+      timestamp: new Date(Date.now() - 45 * 60000).toISOString(),
+      status: 'active',
+      type: 'Patrol'
     },
     {
-      id: 5,
-      severity: 'medium' as const,
-      title: 'Vandalism Pattern Alert',
-      description: 'Series of vandalism incidents following similar pattern. Possible coordinated activity.',
-      location: 'Industrial Zone East',
-      time: '2 hours ago'
-    },
-    {
-      id: 6,
-      severity: 'medium' as const,
-      title: 'School Zone Speed Violations',
-      description: 'Increased speeding violations detected in school zone during pickup hours.',
-      location: 'Elementary School Zone 5',
-      time: '3 hours ago'
-    },
-    {
-      id: 7,
-      severity: 'low' as const,
-      title: 'Noise Complaint Cluster',
-      description: 'Multiple noise complaints in residential area. Possible large gathering.',
-      location: 'Residential Zone 12',
-      time: '4 hours ago'
+      id: 'ALT-005',
+      severity: 'low',
+      title: 'Minor Incident Report',
+      description: 'Minor incident logged in system',
+      location: 'Commercial Area',
+      timestamp: new Date(Date.now() - 60 * 60000).toISOString(),
+      status: 'resolved',
+      type: 'General'
     }
   ];
 
-  const severityFilters = [
-    { id: 'all', label: 'All Alerts', count: alerts.length },
-    { id: 'critical', label: 'Critical', count: alerts.filter(a => a.severity === 'critical').length },
-    { id: 'high', label: 'High', count: alerts.filter(a => a.severity === 'high').length },
-    { id: 'medium', label: 'Medium', count: alerts.filter(a => a.severity === 'medium').length },
-    { id: 'low', label: 'Low', count: alerts.filter(a => a.severity === 'low').length }
-  ];
+  const filteredAlerts = alerts.filter(alert => {
+    const severityMatch = filterSeverity === 'all' || alert.severity === filterSeverity;
+    const statusMatch = filterStatus === 'all' || alert.status === filterStatus;
+    return severityMatch && statusMatch;
+  });
 
-  const filteredAlerts = selectedSeverity === 'all' 
-    ? alerts 
-    : alerts.filter(alert => alert.severity === selectedSeverity);
-
-  const getSeverityStats = () => {
-    const critical = alerts.filter(a => a.severity === 'critical').length;
-    const high = alerts.filter(a => a.severity === 'high').length;
-    const total = alerts.length;
-    
-    return { critical, high, total };
+  const getSeverityColor = (severity: string) => {
+    const colors: Record<string, string> = {
+      critical: 'bg-red-100 text-red-800 border-red-300',
+      high: 'bg-orange-100 text-orange-800 border-orange-300',
+      medium: 'bg-yellow-100 text-yellow-800 border-yellow-300',
+      low: 'bg-blue-100 text-blue-800 border-blue-300'
+    };
+    return colors[severity] || colors.low;
   };
 
-  const stats = getSeverityStats();
+  const getSeverityIcon = (severity: string) => {
+    switch (severity) {
+      case 'critical':
+        return <AlertCircle className="h-5 w-5" />;
+      case 'high':
+        return <AlertTriangle className="h-5 w-5" />;
+      default:
+        return <CheckCircle className="h-5 w-5" />;
+    }
+  };
+
+  const formatTime = (timestamp: string) => {
+    const date = new Date(timestamp);
+    const now = new Date();
+    const diffMs = now.getTime() - date.getTime();
+    const diffMins = Math.floor(diffMs / 60000);
+    
+    if (diffMins < 1) return 'Just now';
+    if (diffMins < 60) return `${diffMins}m ago`;
+    const diffHours = Math.floor(diffMins / 60);
+    if (diffHours < 24) return `${diffHours}h ago`;
+    const diffDays = Math.floor(diffHours / 24);
+    return `${diffDays}d ago`;
+  };
+
+  const activeAlerts = alerts.filter(a => a.status === 'active').length;
+  const criticalAlerts = alerts.filter(a => a.severity === 'critical' && a.status === 'active').length;
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100">
       <Header />
-      
-      <main className="pt-16">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+
+      <main className="pt-20 pb-12">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          
+          {/* Page Header */}
           <div className="mb-8">
-            <h1 className="text-3xl font-bold text-gray-900">Alert Management Center</h1>
-            <p className="text-gray-600 mt-2">Real-time alerts and escalation management</p>
+            <h1 className="text-4xl font-bold text-gray-900 mb-2 flex items-center gap-3">
+              <AlertCircle className="h-10 w-10 text-red-600" />
+              Security Alerts
+            </h1>
+            <p className="text-gray-600">Monitor and manage all system alerts and incidents</p>
           </div>
 
-          {/* Alert Statistics */}
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
-            <div className="bg-white rounded-lg shadow-sm p-6">
-              <div className="flex items-center space-x-3">
-                <div className="p-3 bg-red-50 rounded-lg">
-                  <AlertTriangle className="h-6 w-6 text-red-600" />
-                </div>
+          {/* Stats Cards */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+            <div className="bg-white rounded-lg shadow-md p-6 border-l-4 border-red-600">
+              <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-2xl font-bold text-gray-900">{stats.total}</p>
-                  <p className="text-sm text-gray-600">Total Active Alerts</p>
+                  <p className="text-gray-600 text-sm font-medium">Active Alerts</p>
+                  <p className="text-3xl font-bold text-gray-900 mt-2">{activeAlerts}</p>
                 </div>
+                <AlertCircle className="h-12 w-12 text-red-600 opacity-20" />
               </div>
             </div>
-            
-            <div className="bg-white rounded-lg shadow-sm p-6">
-              <div className="flex items-center space-x-3">
-                <div className="p-3 bg-red-50 rounded-lg">
-                  <Bell className="h-6 w-6 text-red-600" />
-                </div>
+
+            <div className="bg-white rounded-lg shadow-md p-6 border-l-4 border-orange-600">
+              <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-2xl font-bold text-red-600">{stats.critical}</p>
-                  <p className="text-sm text-gray-600">Critical Alerts</p>
+                  <p className="text-gray-600 text-sm font-medium">Critical Issues</p>
+                  <p className="text-3xl font-bold text-gray-900 mt-2">{criticalAlerts}</p>
                 </div>
+                <AlertTriangle className="h-12 w-12 text-orange-600 opacity-20" />
               </div>
             </div>
-            
-            <div className="bg-white rounded-lg shadow-sm p-6">
-              <div className="flex items-center space-x-3">
-                <div className="p-3 bg-orange-50 rounded-lg">
-                  <Clock className="h-6 w-6 text-orange-600" />
-                </div>
+
+            <div className="bg-white rounded-lg shadow-md p-6 border-l-4 border-blue-600">
+              <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-2xl font-bold text-orange-600">{stats.high}</p>
-                  <p className="text-sm text-gray-600">High Priority</p>
+                  <p className="text-gray-600 text-sm font-medium">Total Resolved</p>
+                  <p className="text-3xl font-bold text-gray-900 mt-2">{alerts.filter(a => a.status === 'resolved').length}</p>
                 </div>
-              </div>
-            </div>
-            
-            <div className="bg-white rounded-lg shadow-sm p-6">
-              <div className="flex items-center space-x-3">
-                <div className="p-3 bg-green-50 rounded-lg">
-                  <Filter className="h-6 w-6 text-green-600" />
-                </div>
-                <div>
-                  <p className="text-2xl font-bold text-green-600">87%</p>
-                  <p className="text-sm text-gray-600">Response Rate</p>
-                </div>
+                <CheckCircle className="h-12 w-12 text-blue-600 opacity-20" />
               </div>
             </div>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
-            {/* Filters Sidebar */}
-            <div className="lg:col-span-1">
-              <div className="bg-white rounded-lg shadow-sm p-6">
-                <div className="flex items-center space-x-2 mb-4">
-                  <Filter className="h-5 w-5 text-gray-600" />
-                  <h3 className="text-lg font-semibold text-gray-900">Filter by Severity</h3>
-                </div>
-                
-                <div className="space-y-2">
-                  {severityFilters.map((filter) => (
-                    <button
-                      key={filter.id}
-                      onClick={() => setSelectedSeverity(filter.id)}
-                      className={`w-full text-left p-3 rounded-lg border transition-colors ${
-                        selectedSeverity === filter.id
-                          ? 'bg-blue-50 border-blue-200 text-blue-900'
-                          : 'bg-gray-50 border-gray-200 text-gray-700 hover:bg-gray-100'
-                      }`}
-                    >
-                      <div className="flex justify-between items-center">
-                        <span className="font-medium">{filter.label}</span>
-                        <span className={`text-sm px-2 py-1 rounded-full ${
-                          filter.id === 'critical' ? 'bg-red-100 text-red-800' :
-                          filter.id === 'high' ? 'bg-orange-100 text-orange-800' :
-                          filter.id === 'medium' ? 'bg-yellow-100 text-yellow-800' :
-                          filter.id === 'low' ? 'bg-blue-100 text-blue-800' :
-                          'bg-gray-100 text-gray-800'
-                        }`}>
-                          {filter.count}
-                        </span>
+          {/* Filters */}
+          <div className="bg-white rounded-lg shadow-md p-6 mb-8">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Filter by Severity
+                </label>
+                <select
+                  value={filterSeverity}
+                  onChange={(e) => setFilterSeverity(e.target.value as any)}
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                >
+                  <option value="all">All Severities</option>
+                  <option value="critical">Critical</option>
+                  <option value="high">High</option>
+                  <option value="medium">Medium</option>
+                  <option value="low">Low</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Filter by Status
+                </label>
+                <select
+                  value={filterStatus}
+                  onChange={(e) => setFilterStatus(e.target.value as any)}
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                >
+                  <option value="all">All Status</option>
+                  <option value="active">Active</option>
+                  <option value="resolved">Resolved</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          {/* Alerts List */}
+          {loading ? (
+            <div className="bg-white rounded-lg shadow-md p-12 text-center">
+              <div className="inline-block">
+                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+              </div>
+              <p className="text-gray-600 mt-4">Loading alerts...</p>
+            </div>
+          ) : error ? (
+            <div className="bg-red-50 border border-red-200 rounded-lg p-6 text-red-700">
+              <p className="font-medium">Error loading alerts: {error}</p>
+            </div>
+          ) : filteredAlerts.length === 0 ? (
+            <div className="bg-white rounded-lg shadow-md p-12 text-center">
+              <CheckCircle className="h-16 w-16 text-green-600 mx-auto mb-4 opacity-50" />
+              <p className="text-gray-600 text-lg">No alerts found</p>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {filteredAlerts.map((alert) => (
+                <div
+                  key={alert.id}
+                  className={`bg-white rounded-lg shadow-md p-6 border-l-4 hover:shadow-lg transition-shadow ${
+                    alert.status === 'resolved' ? 'opacity-75' : ''
+                  }`}
+                  style={{
+                    borderLeftColor: alert.severity === 'critical' ? '#dc2626' :
+                                   alert.severity === 'high' ? '#ea580c' :
+                                   alert.severity === 'medium' ? '#eab308' : '#2563eb'
+                  }}
+                >
+                  <div className="flex items-start justify-between">
+                    <div className="flex items-start gap-4 flex-1">
+                      <div className={`mt-1 p-2 rounded-lg ${getSeverityColor(alert.severity)}`}>
+                        {getSeverityIcon(alert.severity)}
                       </div>
-                    </button>
-                  ))}
-                </div>
-              </div>
 
-              {/* Quick Actions */}
-              <div className="bg-white rounded-lg shadow-sm p-6 mt-6">
-                <h3 className="text-lg font-semibold text-gray-900 mb-4">Quick Actions</h3>
-                <div className="space-y-3">
-                  <button className="w-full p-3 bg-red-50 border border-red-200 rounded-lg hover:bg-red-100 transition-colors text-left">
-                    <p className="font-medium text-red-900">Escalate Critical Alerts</p>
-                    <p className="text-sm text-red-600">Notify command center</p>
-                  </button>
-                  
-                  <button className="w-full p-3 bg-blue-50 border border-blue-200 rounded-lg hover:bg-blue-100 transition-colors text-left">
-                    <p className="font-medium text-blue-900">Generate Report</p>
-                    <p className="text-sm text-blue-600">Export alert summary</p>
-                  </button>
-                  
-                  <button className="w-full p-3 bg-green-50 border border-green-200 rounded-lg hover:bg-green-100 transition-colors text-left">
-                    <p className="font-medium text-green-900">Mark All as Read</p>
-                    <p className="text-sm text-green-600">Clear notifications</p>
-                  </button>
-                </div>
-              </div>
-            </div>
+                      <div className="flex-1">
+                        <div className="flex items-center gap-2 mb-1">
+                          <h3 className="text-lg font-semibold text-gray-900">{alert.title}</h3>
+                          <span className={`px-3 py-1 rounded-full text-xs font-medium border ${getSeverityColor(alert.severity)}`}>
+                            {alert.severity.charAt(0).toUpperCase() + alert.severity.slice(1)}
+                          </span>
+                          {alert.status === 'resolved' && (
+                            <span className="px-3 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800 border border-green-300">
+                              Resolved
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-gray-600 mb-3">{alert.description}</p>
 
-            {/* Alerts List */}
-            <div className="lg:col-span-3">
-              <div className="bg-white rounded-lg shadow-sm p-6">
-                <div className="flex items-center justify-between mb-6">
-                  <h2 className="text-xl font-semibold text-gray-900">
-                    {selectedSeverity === 'all' ? 'All Alerts' : `${selectedSeverity.charAt(0).toUpperCase() + selectedSeverity.slice(1)} Priority Alerts`}
-                  </h2>
-                  <span className="text-sm text-gray-600">
-                    Showing {filteredAlerts.length} of {alerts.length} alerts
-                  </span>
-                </div>
-                
-                <div className="space-y-4">
-                  {filteredAlerts.map((alert) => (
-                    <AlertItem
-                      key={alert.id}
-                      severity={alert.severity}
-                      title={alert.title}
-                      description={alert.description}
-                      location={alert.location}
-                      time={alert.time}
-                    />
-                  ))}
-                </div>
-                
-                {filteredAlerts.length === 0 && (
-                  <div className="text-center py-12">
-                    <AlertTriangle className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-                    <p className="text-gray-600">No alerts found for the selected severity level.</p>
+                        <div className="flex flex-wrap gap-4 text-sm text-gray-500">
+                          <div className="flex items-center gap-1">
+                            <MapPin className="h-4 w-4" />
+                            {alert.location}
+                          </div>
+                          <div className="flex items-center gap-1">
+                            <Clock className="h-4 w-4" />
+                            {formatTime(alert.timestamp)}
+                          </div>
+                          <div className="flex items-center gap-1">
+                            <TrendingUp className="h-4 w-4" />
+                            {alert.type}
+                          </div>
+                          <div className="text-xs text-gray-400">
+                            ID: {alert.id}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    {alert.status === 'active' && (
+                      <button className="ml-4 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium whitespace-nowrap">
+                        Mark Resolved
+                      </button>
+                    )}
                   </div>
-                )}
-              </div>
+                </div>
+              ))}
             </div>
-          </div>
+          )}
         </div>
       </main>
     </div>

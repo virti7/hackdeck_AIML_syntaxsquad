@@ -1,56 +1,67 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Header from '../components/Header';
 import MapView from '../components/MapView';
 import { Clock, TrendingUp, AlertTriangle, Calendar } from 'lucide-react';
 
 export default function Prediction() {
   const [timeRange, setTimeRange] = useState(6);
+  const [predictions, setPredictions] = useState<any[]>([]);
+  const [fullForecast, setFullForecast] = useState<any[]>([]);
+  const [timeRiskData, setTimeRiskData] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
 
-  const predictions = [
-    {
-      id: 1,
-      area: 'Central Business District',
-      crimeType: 'Theft',
-      probability: 85,
-      timeWindow: '6:00 PM - 9:00 PM',
-      confidence: 'High',
-      factors: ['Historical pattern match', 'High foot traffic', 'Reduced lighting']
-    },
-    {
-      id: 2,
-      area: 'Residential Zone 7',
-      crimeType: 'Burglary',
-      probability: 72,
-      timeWindow: '2:00 AM - 5:00 AM',
-      confidence: 'Medium',
-      factors: ['Weekend pattern', 'Low patrol frequency', 'Recent similar incidents']
-    },
-    {
-      id: 3,
-      area: 'Entertainment District',
-      crimeType: 'Assault',
-      probability: 68,
-      timeWindow: '11:00 PM - 2:00 AM',
-      confidence: 'Medium',
-      factors: ['Nightlife activity', 'Alcohol-related incidents', 'Crowd density']
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        const res = await fetch(`http://localhost:8000/ml/top-predictions?hours=${timeRange}`);
+        if (res.ok) {
+          const data = await res.json();
+          setPredictions(data);
+
+          if (data.length > 0) {
+            // Fetch forecast for top prediction
+            const top = data[0];
+            const fRes = await fetch(`http://localhost:8000/ml/forecast?lat=${top.lat}&lon=${top.lon}`);
+            if (fRes.ok) {
+              const fData = await fRes.json();
+              setFullForecast(fData);
+            }
+          }
+        }
+      } catch (err) {
+        console.error("Error fetching predictions:", err);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchData();
+  }, [timeRange]);
+
+  useEffect(() => {
+    if (fullForecast.length === 0) return;
+
+    // Filter based on timeRange
+    let filtered = fullForecast.slice(0, timeRange);
+
+    // Optional: Sample data points if the range is large to prevent overcrowding
+    // For 24h, showing every 2nd hour (12 bars) might be cleaner
+    if (timeRange === 24) {
+      filtered = filtered.filter((_: any, i: number) => i % 2 === 0);
     }
-  ];
 
-  const timeRiskData = [
-    { hour: '00:00', risk: 15 },
-    { hour: '03:00', risk: 25 },
-    { hour: '06:00', risk: 10 },
-    { hour: '09:00', risk: 30 },
-    { hour: '12:00', risk: 45 },
-    { hour: '15:00', risk: 55 },
-    { hour: '18:00', risk: 75 },
-    { hour: '21:00', risk: 85 },
-  ];
+    const chartData = filtered.map((item: any) => ({
+      hour: item.hour,
+      risk: item.risk_score * 10
+    }));
+
+    setTimeRiskData(chartData);
+  }, [timeRange, fullForecast]);
 
   return (
     <div className="min-h-screen bg-gray-50">
       <Header />
-      
+
       <main className="pt-16">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
           <div className="mb-8">
@@ -67,17 +78,16 @@ export default function Prediction() {
                 <span className="text-sm text-gray-600">Next {timeRange} hours</span>
               </div>
             </div>
-            
+
             <div className="flex space-x-2">
               {[6, 12, 24].map((hours) => (
                 <button
                   key={hours}
                   onClick={() => setTimeRange(hours)}
-                  className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
-                    timeRange === hours
-                      ? 'bg-blue-600 text-white'
-                      : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
-                  }`}
+                  className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${timeRange === hours
+                    ? 'bg-blue-600 text-white'
+                    : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
+                    }`}
                 >
                   {hours}h
                 </button>
@@ -90,7 +100,7 @@ export default function Prediction() {
             <div className="lg:col-span-2">
               <div className="bg-white rounded-lg shadow-sm p-6 mb-8">
                 <h2 className="text-xl font-semibold text-gray-900 mb-4">Predicted Crime Hotspots</h2>
-                <MapView mode="prediction" height="h-96" />
+                <MapView mode="prediction" height="h-96" timeRange={timeRange} />
               </div>
 
               {/* Time-based Risk Chart */}
@@ -99,7 +109,7 @@ export default function Prediction() {
                 <div className="h-64 flex items-end space-x-2">
                   {timeRiskData.map((data, index) => (
                     <div key={index} className="flex-1 flex flex-col items-center">
-                      <div 
+                      <div
                         className="w-full bg-gradient-to-t from-red-500 to-orange-400 rounded-t-sm"
                         style={{ height: `${(data.risk / 100) * 200}px` }}
                       ></div>
@@ -123,24 +133,23 @@ export default function Prediction() {
                           <p className="text-sm text-gray-600">{prediction.crimeType}</p>
                         </div>
                         <div className="text-right">
-                          <div className={`px-2 py-1 rounded-full text-xs font-medium ${
-                            prediction.probability >= 80 
-                              ? 'bg-red-100 text-red-800'
-                              : prediction.probability >= 60
+                          <div className={`px-2 py-1 rounded-full text-xs font-medium ${prediction.probability >= 80
+                            ? 'bg-red-100 text-red-800'
+                            : prediction.probability >= 60
                               ? 'bg-yellow-100 text-yellow-800'
                               : 'bg-green-100 text-green-800'
-                          }`}>
+                            }`}>
                             {prediction.probability}%
                           </div>
                         </div>
                       </div>
-                      
+
                       <div className="space-y-2">
                         <div className="flex items-center space-x-2 text-sm text-gray-600">
                           <Clock className="h-4 w-4" />
                           <span>{prediction.timeWindow}</span>
                         </div>
-                        
+
                         <div className="bg-gray-50 rounded-lg p-3">
                           <p className="text-xs font-medium text-gray-700 mb-1">Contributing Factors:</p>
                           <ul className="space-y-1">
