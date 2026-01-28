@@ -36,7 +36,26 @@ export default function Home() {
 
   useEffect(() => {
     fetchDashboardStats();
+    fetchAIInsights();
   }, []);
+
+  const [aiInsights, setAiInsights] = useState([]);
+  const [aiLoading, setAiLoading] = useState(true);
+
+  const fetchAIInsights = async () => {
+    try {
+      setAiLoading(true);
+      const res = await fetch('http://localhost:8000/api/ai/live-insights');
+      if (res.ok) {
+        const data = await res.json();
+        setAiInsights(data);
+      }
+    } catch (e) {
+      console.error("AI Fetch Error", e);
+    } finally {
+      setAiLoading(false);
+    }
+  };
 
   const fetchDashboardStats = async () => {
     try {
@@ -55,37 +74,42 @@ export default function Home() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-gray-50/50">
       <Header />
 
-      <main className="pt-16">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-          <div className="mb-8 flex justify-between items-center">
+      <main className="pt-24 pb-12">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          {/* Page Header */}
+          <div className="mb-10 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
             <div>
-              <h1 className="text-3xl font-bold text-gray-900">
+              <h1 className="text-3xl font-bold text-gray-900 tracking-tight">
                 Command Center Overview
               </h1>
-              <p className="text-gray-600 mt-2">
+              <p className="text-gray-500 mt-2 text-lg">
                 Real-time operational awareness and AI-driven insights
               </p>
             </div>
+
             <button
-              onClick={fetchDashboardStats}
-              className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors text-sm font-medium"
+              onClick={() => { fetchDashboardStats(); fetchAIInsights(); }}
+              className="group flex items-center px-4 py-2.5 bg-white border border-gray-200 text-gray-700 rounded-lg hover:border-gray-300 hover:shadow-sm transition-all text-sm font-medium"
             >
-              Refresh Stats
+              <span className={`mr-2 transition-transform duration-700 ${loading ? 'animate-spin' : 'group-hover:rotate-180'}`}>
+                <Clock className="h-4 w-4" />
+              </span>
+              {loading ? 'Refreshing...' : 'Refresh Data'}
             </button>
           </div>
 
           {error && (
-            <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg flex items-center text-red-700">
-              <AlertCircle className="h-5 w-5 mr-3" />
-              <span>{error}. Is the backend running?</span>
+            <div className="mb-8 p-4 bg-red-50 border border-red-100 rounded-xl flex items-center text-red-700 animate-fade-in shadow-sm">
+              <AlertCircle className="h-5 w-5 mr-3 flex-shrink-0" />
+              <span className="font-medium">{error}. Is the backend running?</span>
             </div>
           )}
 
           {/* Stats Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-10">
             <StatCard
               title="City-wide Risk Index"
               value={loading ? "..." : stats.riskIndex}
@@ -121,139 +145,135 @@ export default function Home() {
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-            {/* Main Map */}
-            <div className="lg:col-span-2">
-              <div className="bg-white rounded-lg shadow-sm p-6">
-                <div className="flex items-center justify-between mb-4">
-                  <h2 className="text-xl font-semibold text-gray-900">
-                    Crime & Safety Intelligence Map
+            {/* Main Map Column */}
+            <div className="lg:col-span-2 space-y-6">
+              <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-1 overflow-hidden">
+                <div className="p-4 border-b border-gray-50 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <h2 className="text-lg font-bold text-gray-900 flex items-center">
+                    <MapPin className="h-5 w-5 mr-2 text-primary" />
+                    Crime & Safety Map
                   </h2>
 
-                  {/* MAP MODE BUTTONS */}
-                  <div className="flex space-x-2">
-                    <button
-                      onClick={() => setMapMode("live")}
-                      className={`px-3 py-1 rounded-md text-sm ${mapMode === "live"
-                          ? "bg-blue-600 text-white"
-                          : "bg-gray-200 text-gray-700"
-                        }`}
-                    >
-                      Live
-                    </button>
-
-                    <button
-                      onClick={() => setMapMode("prediction")}
-                      className={`px-3 py-1 rounded-md text-sm ${mapMode === "prediction"
-                          ? "bg-blue-600 text-white"
-                          : "bg-gray-200 text-gray-700"
-                        }`}
-                    >
-                      Prediction
-                    </button>
-
-                    <button
-                      onClick={() => setMapMode("deployment")}
-                      className={`px-3 py-1 rounded-md text-sm ${mapMode === "deployment"
-                          ? "bg-blue-600 text-white"
-                          : "bg-gray-200 text-gray-700"
-                        }`}
-                    >
-                      Deployment
-                    </button>
-
-                    <button
-                      onClick={() => setMapMode("women")}
-                      className={`px-3 py-1 rounded-md text-sm ${mapMode === "women"
-                          ? "bg-pink-600 text-white"
-                          : "bg-pink-100 text-pink-700"
-                        }`}
-                    >
-                      Women Safety
-                    </button>
+                  {/* Segmented Control for Map Mode */}
+                  <div className="flex bg-gray-100/50 p-1 rounded-lg">
+                    {[
+                      { id: "live", label: "Live" },
+                      { id: "prediction", label: "Prediction" },
+                      { id: "deployment", label: "Deployment" },
+                      { id: "women", label: "Women Safety" }
+                    ].map((mode) => (
+                      <button
+                        key={mode.id}
+                        onClick={() => setMapMode(mode.id as any)}
+                        className={`px-3 py-1.5 rounded-md text-sm font-medium transition-all duration-200 ${mapMode === mode.id
+                          ? "bg-white text-gray-900 shadow-sm ring-1 ring-black/5"
+                          : "text-gray-500 hover:text-gray-700 hover:bg-gray-200/50"
+                          }`}
+                      >
+                        {mode.label}
+                      </button>
+                    ))}
                   </div>
                 </div>
 
-                {/* MAP */}
-                <MapView mode={mapMode} height="h-[500px]" />
+                {/* Map Container */}
+                <div className="relative z-0">
+                  <MapView mode={mapMode} height="h-[600px]" />
+                </div>
               </div>
             </div>
 
-            {/* AI Insights */}
-            <div className="space-y-6">
+            {/* Right Column: Insights & Actions */}
+            <div className="space-y-8">
+              {/* AI Insights Section */}
               <div>
-                <h2 className="text-xl font-semibold text-gray-900 mb-4">
-                  AI Insights
-                </h2>
-                <div className="space-y-4">
-                  <AIInsightCard
-                    title="Downtown Crime Surge"
-                    insight="High probability of theft incidents in downtown area between 6–9 PM today"
-                    confidence={87}
-                    factors={[
-                      "3x increase in theft reports last week",
-                      "Friday evening peak activity",
-                      "Reduced patrol presence detected",
-                    ]}
-                    action="Deploy 2 additional patrol units to downtown sector"
-                  />
+                <div className="flex items-center justify-between mb-4">
+                  <h2 className="text-lg font-bold text-gray-900 flex items-center">
+                    <TrendingUp className="h-5 w-5 mr-2 text-indigo-600" />
+                    AI Intelligence
+                  </h2>
+                  <span className="px-2 py-1 bg-indigo-50 text-indigo-700 text-xs font-bold rounded-full uppercase tracking-wide">
+                    Live Gemini 1.5 Analysis
+                  </span>
+                </div>
 
-                  <AIInsightCard
-                    title="Women Safety Alert"
-                    insight="High night-time vulnerability detected near transit hubs"
-                    confidence={81}
-                    factors={[
-                      "Repeated FIRs involving women after 9 PM",
-                      "Low patrol density",
-                      "Poor street lighting",
-                    ]}
-                    action="Deploy Nirbhaya van between 8 PM – 2 AM"
-                  />
+                <div className="space-y-4">
+                  {aiLoading ? (
+                    <div className="space-y-4">
+                      <div className="h-32 bg-gray-100 rounded-xl animate-pulse"></div>
+                      <div className="h-32 bg-gray-100 rounded-xl animate-pulse"></div>
+                    </div>
+                  ) : (
+                    aiInsights.length > 0 ? (
+                      aiInsights.map((insight: any, idx: number) => (
+                        <AIInsightCard
+                          key={idx}
+                          title={insight.title}
+                          insight={insight.insight}
+                          confidence={insight.confidence}
+                          factors={insight.factors}
+                          action={insight.action}
+                        />
+                      ))
+                    ) : (
+                      <div className="p-4 bg-gray-50 text-gray-500 rounded-xl text-center text-sm">
+                        AI analysis temporarily unavailable. Check backend connection.
+                      </div>
+                    )
+                  )}
                 </div>
               </div>
 
-              {/* Quick Actions */}
-              <div className="bg-white rounded-lg shadow-sm p-6">
-                <h3 className="text-lg font-semibold text-gray-900 mb-4">
-                  Quick Actions
-                </h3>
-                <div className="space-y-3">
-                  <button className="w-full text-left p-3 bg-red-50 border border-red-200 rounded-lg hover:bg-red-100 transition-colors">
-                    <div className="flex items-center space-x-3">
-                      <AlertTriangle className="h-5 w-5 text-red-600" />
+              {/* Quick Actions Section */}
+              <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+                <div className="p-5 border-b border-gray-50">
+                  <h3 className="text-lg font-bold text-gray-900">Quick Actions</h3>
+                </div>
+
+                <div className="p-4 space-y-3">
+                  <button className="w-full text-left p-4 bg-gradient-to-r from-red-50 to-white border border-red-100 rounded-xl hover:shadow-md hover:border-red-200 transition-all group">
+                    <div className="flex items-center space-x-4">
+                      <div className="p-2 bg-white rounded-lg shadow-sm group-hover:scale-110 transition-transform">
+                        <AlertTriangle className="h-6 w-6 text-red-600" />
+                      </div>
                       <div>
-                        <p className="font-medium text-red-900">
+                        <p className="font-bold text-gray-900 group-hover:text-red-700 transition-colors">
                           View Critical Alerts
                         </p>
-                        <p className="text-sm text-red-600">
-                          {stats.activeAlerts} require immediate attention
+                        <p className="text-sm text-gray-500 mt-0.5">
+                          <span className="font-semibold text-red-600">{stats.activeAlerts} alerts</span> require attention
                         </p>
                       </div>
                     </div>
                   </button>
 
-                  <button className="w-full text-left p-3 bg-blue-50 border border-blue-200 rounded-lg hover:bg-blue-100 transition-colors">
-                    <div className="flex items-center space-x-3">
-                      <Users className="h-5 w-5 text-blue-600" />
+                  <button className="w-full text-left p-4 bg-gradient-to-r from-blue-50 to-white border border-blue-100 rounded-xl hover:shadow-md hover:border-blue-200 transition-all group">
+                    <div className="flex items-center space-x-4">
+                      <div className="p-2 bg-white rounded-lg shadow-sm group-hover:scale-110 transition-transform">
+                        <Users className="h-6 w-6 text-blue-600" />
+                      </div>
                       <div>
-                        <p className="font-medium text-blue-900">
-                          Deploy Patrols
+                        <p className="font-bold text-gray-900 group-hover:text-blue-700 transition-colors">
+                          Deploy Patrol Units
                         </p>
-                        <p className="text-sm text-blue-600">
-                          {stats.highRiskZones} zones need coverage
+                        <p className="text-sm text-gray-500 mt-0.5">
+                          <span className="font-semibold text-blue-600">{stats.highRiskZones} high-risk zones</span> identified
                         </p>
                       </div>
                     </div>
                   </button>
 
-                  <button className="w-full text-left p-3 bg-purple-50 border border-purple-200 rounded-lg hover:bg-purple-100 transition-colors">
-                    <div className="flex items-center space-x-3">
-                      <Clock className="h-5 w-5 text-purple-600" />
+                  <button className="w-full text-left p-4 bg-gradient-to-r from-purple-50 to-white border border-purple-100 rounded-xl hover:shadow-md hover:border-purple-200 transition-all group">
+                    <div className="flex items-center space-x-4">
+                      <div className="p-2 bg-white rounded-lg shadow-sm group-hover:scale-110 transition-transform">
+                        <Clock className="h-6 w-6 text-purple-600" />
+                      </div>
                       <div>
-                        <p className="font-medium text-purple-900">
+                        <p className="font-bold text-gray-900 group-hover:text-purple-700 transition-colors">
                           View Predictions
                         </p>
-                        <p className="text-sm text-purple-600">
-                          Next 24h forecast ready
+                        <p className="text-sm text-gray-500 mt-0.5">
+                          24h forecast model <span className="text-green-600 font-medium">ready</span>
                         </p>
                       </div>
                     </div>

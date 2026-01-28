@@ -16,7 +16,15 @@ export default function CrimeMap() {
   useEffect(() => {
     fetch('http://localhost:8000/api/cities')
       .then(res => res.json())
-      .then(data => setCities(['All Cities', ...data]))
+      .then(data => {
+        // Fix: Backend returns { cities: [...] }, so we must access .cities
+        if (data && Array.isArray(data.cities)) {
+          setCities(['All Cities', ...data.cities]);
+        } else if (Array.isArray(data)) {
+          // Fallback in case backend changes to return array directly
+          setCities(['All Cities', ...data]);
+        }
+      })
       .catch(err => console.error("Failed to fetch cities", err));
   }, []);
 
@@ -100,8 +108,8 @@ export default function CrimeMap() {
                         key={type.id}
                         onClick={() => setSelectedFilter(type.id)}
                         className={`w-full text-left p-3 rounded-lg border transition-colors ${selectedFilter === type.id
-                            ? 'bg-blue-50 border-blue-200 text-blue-900'
-                            : 'bg-gray-50 border-gray-200 text-gray-700 hover:bg-gray-100'
+                          ? 'bg-blue-50 border-blue-200 text-blue-900'
+                          : 'bg-gray-50 border-gray-200 text-gray-700 hover:bg-gray-100'
                           }`}
                       >
                         <div className="flex justify-between items-center">
@@ -162,10 +170,10 @@ export default function CrimeMap() {
                           <h3 className="text-lg font-semibold text-gray-900">{hotspot.area}</h3>
                           <div className="flex items-center space-x-4 mt-1">
                             <span className={`px-2 py-1 rounded-full text-xs font-medium ${hotspot.riskLevel === 'High'
-                                ? 'bg-red-100 text-red-800'
-                                : hotspot.riskLevel === 'Medium'
-                                  ? 'bg-yellow-100 text-yellow-800'
-                                  : 'bg-green-100 text-green-800'
+                              ? 'bg-red-100 text-red-800'
+                              : hotspot.riskLevel === 'Medium'
+                                ? 'bg-yellow-100 text-yellow-800'
+                                : 'bg-green-100 text-green-800'
                               }`}>
                               {hotspot.riskLevel} Risk
                             </span>
